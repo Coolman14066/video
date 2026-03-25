@@ -87,7 +87,7 @@ export const TIMING = {
 export const AGENT_COLORS = {
   reinventor: "#C850FF",
   translator: "#8B5CF6",
-  shield: "#00C48C",
+  shield: "#7C3AED",
   realityCheck: "#FF6B6B",
   valueMeter: "#FFD700",
 } as const;

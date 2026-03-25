@@ -8,6 +8,7 @@ import {
   Easing,
 } from "remotion";
 import { COLORS, FONT } from "../styles";
+import { CharacterPortrait, CHARACTER_CROPS } from "../components/CharacterPortrait";
 
 /**
  * Scene 5 — The Factory Loop in Motion (300 frames / 10s)
@@ -37,61 +38,17 @@ const CIRC = 2 * Math.PI * R;
 interface Stage {
   n: number;
   label: string;
-  desc: string[];
   angle: number;
-  side: "L" | "R";
   color: string;
 }
 
 const STAGES: Stage[] = [
-  {
-    n: 1,
-    label: "Discovery",
-    desc: ["Design exit-ready processes", "aligned to target architecture"],
-    angle: 180,
-    side: "L",
-    color: COLORS.purple,
-  },
-  {
-    n: 2,
-    label: "Risk & Control",
-    desc: ["Embed risk & control requirements", "into process design"],
-    angle: 240,
-    side: "L",
-    color: COLORS.purple,
-  },
-  {
-    n: 3,
-    label: "Process Modeling",
-    desc: ["Build target state process maps", "in Signavio (BPMN)"],
-    angle: 300,
-    side: "R",
-    color: COLORS.purple,
-  },
-  {
-    n: 4,
-    label: "Product Brief",
-    desc: ["Translate designs into structured", "product briefs for sign-off"],
-    angle: 0,
-    side: "R",
-    color: COLORS.purple,
-  },
-  {
-    n: 5,
-    label: "Governance",
-    desc: ["Client governance", "approval checkpoint"],
-    angle: 60,
-    side: "R",
-    color: COLORS.green,
-  },
-  {
-    n: 6,
-    label: "Eng. Handoff",
-    desc: ["Translate into traceable Jira", "work packages for execution"],
-    angle: 120,
-    side: "L",
-    color: COLORS.purple,
-  },
+  { n: 1, label: "Discovery", angle: 180, color: COLORS.purple },
+  { n: 2, label: "Risk & Control", angle: 240, color: COLORS.purple },
+  { n: 3, label: "Process Modeling", angle: 300, color: COLORS.purple },
+  { n: 4, label: "Product Brief", angle: 0, color: COLORS.purple },
+  { n: 5, label: "Governance", angle: 60, color: COLORS.green },
+  { n: 6, label: "Eng. Handoff", angle: 120, color: COLORS.purple },
 ];
 
 /* ── Timing ── */
@@ -138,13 +95,31 @@ export const Scene5FactoryLoop: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  /* ─── Title ─── */
-  const tIn = interpolate(f, [0, 20], [0, 1], {
+  /* ─── Title — top-anchored, persists through scene, fades out at end ─── */
+  const tIn = interpolate(f, [8, 30], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const tSlide = interpolate(tIn, [0, 1], [20, 0]);
+  const tOut = interpolate(f, [275, 300], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.in(Easing.cubic),
+  });
+  const titleOp = tIn * tOut;
+  const tSlide = interpolate(tIn, [0, 1], [30, 0]);
+  // Cinematic letter-spacing tighten
+  const tLetterSpacing = interpolate(f, [8, 35], [0.15, 0.04], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  // Accent line draw-in
+  const tAccentWidth = interpolate(f, [25, 50], [0, 120], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
 
   /* ─── Track draw-on ─── */
   const trackDraw = interpolate(f, [8, 48], [0, 1], {
@@ -184,6 +159,32 @@ export const Scene5FactoryLoop: React.FC = () => {
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
 
+  /* ─── Central hub — the factory engine ─── */
+  const hubScale = spring({
+    fps,
+    frame: f - 35,
+    config: { damping: 16, stiffness: 80, mass: 1 },
+    durationInFrames: 30,
+  });
+  // Hub pulses with increasing intensity as more tokens orbit
+  const hubBreathe = 0.4 + 0.6 * Math.sin(f * 0.04);
+  // Hub glow intensifies after all stages light
+  const hubGlow = f > ALL_LIT
+    ? interpolate(f, [ALL_LIT, ALL_LIT + 30], [0.15, 0.35], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : interpolate(f, [35, PULSE_START], [0.05, 0.15], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+
+  /* ─── Camera push-in: subtle 1.5% zoom over scene duration ─── */
+  const cameraScale = interpolate(f, [0, 300], [1.0, 1.015], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
   return (
     <AbsoluteFill style={{ fontFamily: FONT.family }}>
       <svg width={1920} height={1080} viewBox="0 0 1920 1080">
@@ -209,42 +210,110 @@ export const Scene5FactoryLoop: React.FC = () => {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
+          {/* Ambient atmospheric glow behind loop */}
+          <radialGradient id="f5ambient" cx="50%" cy="47%" r="35%">
+            <stop offset="0%" stopColor={COLORS.purple} stopOpacity="0.08" />
+            <stop offset="60%" stopColor={COLORS.purple} stopOpacity="0.03" />
+            <stop offset="100%" stopColor={COLORS.purple} stopOpacity="0" />
+          </radialGradient>
+          {/* Vignette for foreground depth */}
+          <radialGradient id="f5vignette" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity="0" />
+            <stop offset="85%" stopColor={COLORS.bg} stopOpacity="0" />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity="0.6" />
+          </radialGradient>
         </defs>
+        {/* Camera push-in wrapper — scales from center of frame */}
+        <g transform={`translate(${CX},${CY}) scale(${cameraScale}) translate(${-CX},${-CY})`}>
 
-        {/* ═══════════════ TITLE ═══════════════ */}
-        <g opacity={tIn} transform={`translate(0,${tSlide})`}>
-          <text
-            x={CX}
-            y={75}
-            textAnchor="middle"
-            fill={COLORS.white}
-            fontSize={38}
-            fontWeight={700}
-            letterSpacing="0.02em"
-          >
-            The Factory Loop
-          </text>
-          <line
-            x1={CX - 90}
-            y1={93}
-            x2={CX + 90}
-            y2={93}
-            stroke={COLORS.purple}
-            strokeWidth={3}
-            opacity={0.5}
-            strokeLinecap="round"
-          />
-          <text
-            x={CX}
-            y={118}
-            textAnchor="middle"
-            fill={COLORS.textSecondary}
-            fontSize={18}
-            fontWeight={400}
-          >
-            Continuous flow — 3 pods, 3–4 processes in flight
-          </text>
-        </g>
+        {/* ═══════════════ BACKGROUND DEPTH LAYER ═══════════════ */}
+        <rect x={0} y={0} width={1920} height={1080} fill="url(#f5ambient)" />
+
+        {/* ═══════════════ TITLE — top-anchored, persists through scene ═══════════════ */}
+        {titleOp > 0.01 && (
+          <g opacity={titleOp} transform={`translate(0,${tSlide})`}>
+            <text
+              x={CX}
+              y={90}
+              textAnchor="middle"
+              fill={COLORS.white}
+              fontSize={82}
+              fontWeight={700}
+              letterSpacing={`${tLetterSpacing}em`}
+            >
+              THE FACTORY LOOP
+            </text>
+            {tAccentWidth > 0 && (
+              <line
+                x1={CX - tAccentWidth}
+                y1={108}
+                x2={CX + tAccentWidth}
+                y2={108}
+                stroke={COLORS.purple}
+                strokeWidth={2}
+                opacity={0.4}
+                strokeLinecap="round"
+              />
+            )}
+          </g>
+        )}
+
+        {/* ═══════════════ CENTRAL HUB — the factory engine ═══════════════ */}
+        {hubScale > 0.01 && (
+          <g transform={`translate(${CX},${CY}) scale(${hubScale}) translate(${-CX},${-CY})`}>
+            {/* Deep ambient glow behind portrait */}
+            <circle
+              cx={CX}
+              cy={CY}
+              r={80}
+              fill={COLORS.purple}
+              opacity={hubGlow * hubBreathe * 0.5}
+              filter="url(#f5b)"
+            />
+            {/* Rita portrait as the factory engine */}
+            <CharacterPortrait
+              x={CX}
+              y={CY}
+              radius={50}
+              id="s5-rita-hub"
+              accentColor={COLORS.purple}
+              ringWidth={2.5}
+              ringOpacity={0.4 + hubGlow * hubBreathe * 0.4}
+              glowRadius={65}
+              glowOpacity={hubGlow * 0.3}
+              {...CHARACTER_CROPS.rita}
+            />
+          </g>
+        )}
+
+        {/* ═══════════════ RADIAL SPOKES — connect nodes to hub ═══════════════ */}
+        {STAGES.map((st, i) => {
+          const hf = hitFrame(i);
+          // Spoke draws from hub outward as the activation pulse reaches this node
+          const spokeDraw = interpolate(f, [hf - 8, hf + 10], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+            easing: Easing.out(Easing.cubic),
+          });
+          if (spokeDraw < 0.01) return null;
+          const innerR = 58; // just outside hub outer ring
+          const outerR = R - NR - 4; // just inside node circle
+          const inner = polar(CX, CY, st.angle, innerR);
+          const outer = polar(CX, CY, st.angle, innerR + (outerR - innerR) * spokeDraw);
+          return (
+            <line
+              key={`spoke-${i}`}
+              x1={inner.x}
+              y1={inner.y}
+              x2={outer.x}
+              y2={outer.y}
+              stroke={st.color}
+              strokeWidth={1}
+              opacity={0.18}
+              strokeLinecap="round"
+            />
+          );
+        })}
 
         {/* ═══════════════ LOOP TRACK — dim base ═══════════════ */}
         <circle
@@ -394,12 +463,6 @@ export const Scene5FactoryLoop: React.FC = () => {
           const labelFill =
             act > 0.5 ? COLORS.white : COLORS.textMuted;
           const labelOp = interpolate(act, [0, 1], [0.15, 1]);
-          const descOp = interpolate(act, [0, 1], [0, 1]);
-
-          /* Description positioning */
-          const isL = st.side === "L";
-          const dX = p.x + (isL ? -(NR + 22) : NR + 22);
-          const dAnchor: "end" | "start" = isL ? "end" : "start";
 
           return (
             <g key={i} opacity={baseOp}>
@@ -481,7 +544,7 @@ export const Scene5FactoryLoop: React.FC = () => {
                 )}
               </g>
 
-              {/* Label */}
+              {/* Label — uppercase, delayed after node */}
               <text
                 x={p.x}
                 y={p.y + NR + 24}
@@ -490,36 +553,11 @@ export const Scene5FactoryLoop: React.FC = () => {
                 fontSize={17}
                 fontWeight={700}
                 opacity={labelOp}
-                letterSpacing="0.03em"
+                letterSpacing="0.06em"
+                textDecoration="none"
               >
-                {st.label}
+                {st.label.toUpperCase()}
               </text>
-
-              {/* Description (appears on activation) */}
-              {descOp > 0.01 && (
-                <g opacity={descOp}>
-                  <circle
-                    cx={p.x + (isL ? -(NR + 4) : NR + 4)}
-                    cy={p.y}
-                    r={2.5}
-                    fill={st.color}
-                    opacity={0.45}
-                  />
-                  {st.desc.map((line, li) => (
-                    <text
-                      key={li}
-                      x={dX}
-                      y={p.y - 6 + li * 21}
-                      textAnchor={dAnchor}
-                      fill={COLORS.textSecondary}
-                      fontSize={16}
-                      fontWeight={400}
-                    >
-                      {line}
-                    </text>
-                  ))}
-                </g>
-              )}
             </g>
           );
         })}
@@ -626,6 +664,10 @@ export const Scene5FactoryLoop: React.FC = () => {
             </g>
           );
         })}
+        {/* ═══════════════ FOREGROUND DEPTH — edge vignette ═══════════════ */}
+        <rect x={0} y={0} width={1920} height={1080} fill="url(#f5vignette)" />
+
+        </g>{/* end camera push-in wrapper */}
       </svg>
     </AbsoluteFill>
   );

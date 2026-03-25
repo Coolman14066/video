@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find 'C:\\\\Users\\\\pedro.da.silveira\\\\OneDrive - Accenture\\\\Fun!\\\\animation' -type f -name *)",
+      "Bash(npm --version)",
+      "Bash(npx --version)",
+      "Bash(bun --version)",
+      "Skill(design-consultation)",
+      "WebSearch",
+      "WebFetch(domain:www.remotion.dev)",
+      "Bash(gh auth:*)",
+      "Bash(git:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(curl -s https://api.github.com/search/repositories?q=AutoResearch+karpathy)",
+      "Bash(curl:*)",
+      "Bash(python3 -c \"import json,sys; data=json.load\\(sys.stdin\\); [print\\(f''''{d[type]:10s} {d[name]}''''\\) for d in data]\")",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(npx remotion:*)",
+      "Bash(ls:*)"
+    ]
+  }
+}

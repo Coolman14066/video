@@ -21,42 +21,67 @@ import { fadeIn, slideIn } from "../utils/AnimationUtils";
  * fan out to positions. Traceability line connects them. Engineering Handoff resolves.
  */
 
-// ── OUTPUT HUB (mirrors Scene 4's Rita Hub) ──
+// ── OUTPUT HUB ──
 const HUB_X = 120;
-const HUB_Y = 400;
+const HUB_Y = 500;
 const HUB_R = 60;
 
-// ── CARD DIMENSIONS ──
-const CARD1_W = 440;
-const CARD1_H = 340;
+// ── LAYOUT — symmetric, evenly spaced ──
+// Title at y=120. Content area: y=200 to y=960.
+//
+// Vertical stack (top to bottom):
+//   Cards zone:      300px
+//   gap:              35px
+//   Trace line+label:  30px
+//   gap:              35px
+//   Handoff+arrow:     50px
+//   ─────────────────────
+//   Total:           450px
+//
+// Center = (200 + 960) / 2 = 580
+// Top = 580 - 225 = 355.  Bottom = 580 + 225 = 805.
+// Space above: 355 - 200 = 155.  Space below: 960 - 805 = 155.  ✓
+const CONTENT_CY = 580;
+const CARDS_ZONE_H = 300;
+const GAP = 35;  // uniform gap between every section
+
+// Card dimensions
+const CARD1_W = 300;
+const CARD1_H = 200;
 const CARD2_W = 500;
-const CARD2_H = 400; // Hero card — bigger
-const CARD3_W = 440;
-const CARD3_H = 340;
+const CARD2_H = CARDS_ZONE_H;
+const CARD3_W = 300;
+const CARD3_H = 200;
 
-// ── CARD FINAL POSITIONS ──
-const CARD1_X = 330;
-const CARD1_Y = 115;
-const CARD2_X = 830;
-const CARD2_Y = 120;
-const CARD3_X = 1370;
-const CARD3_Y = 115;
+// Horizontal — symmetric margins
+const H_MARGIN = 100;
+const CARD1_X = H_MARGIN;
+const CARD2_X = LAYOUT.centerX - CARD2_W / 2;
+const CARD3_X = 1920 - H_MARGIN - CARD3_W;
 
-// ── CARD CENTERS (for traceability nodes) ──
+// Vertical — hero top-aligned at content top, flankers centered with hero
+const CARD2_Y = CONTENT_CY - CARDS_ZONE_H / 2;  // 430
+const CARD1_Y = CARD2_Y + (CARD2_H - CARD1_H) / 2;  // vertically centered
+const CARD3_Y = CARD1_Y;
+
+// Card centers
 const CARD_CENTERS = [
   { x: CARD1_X + CARD1_W / 2, y: CARD1_Y + CARD1_H / 2 },
   { x: CARD2_X + CARD2_W / 2, y: CARD2_Y + CARD2_H / 2 },
   { x: CARD3_X + CARD3_W / 2, y: CARD3_Y + CARD3_H / 2 },
 ];
 
-// ── TRACEABILITY & HANDOFF ──
-const TRACE_Y = 580;
-const TRACE_X1 = 200;
-const TRACE_X2 = 1720;
+// Traceability line — 35px below cards
+const TRACE_Y = CARD2_Y + CARD2_H + GAP;
+const TRACE_X1 = CARD1_X + 50;
+const TRACE_X2 = CARD3_X + CARD3_W - 50;
 const TRACE_LEN = TRACE_X2 - TRACE_X1;
+// "FULL TRACEABILITY" label sits 25px BELOW the trace line (at TRACE_Y + 25)
+// Then 50px gap before handoff section
 
-const HANDOFF_TITLE_Y = 740;
-const HANDOFF_ARROW_Y = 780;
+// Handoff — 75px below trace line (25 for label + 50 gap)
+const HANDOFF_TITLE_Y = TRACE_Y + 80;
+const HANDOFF_ARROW_Y = HANDOFF_TITLE_Y + 40;
 
 // ── EMISSION TIMING ──
 const EMIT_1_START = 15;
@@ -69,10 +94,27 @@ export const Scene6Deliverables: React.FC = () => {
   const { fps } = useVideoConfig();
 
   // ═══════════════════════════════════════════
-  // ── TITLE ──
+  // ── TITLE (top-anchored, persists through scene, fades out at end) ──
   // ═══════════════════════════════════════════
   const titleOpacity = fadeIn(frame, 0, 15);
   const titleSlide = slideIn(frame, 0, 12, 15);
+  const titleFadeEnd = interpolate(frame, [155, 180], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.in(Easing.cubic),
+  });
+  // Cinematic letter-spacing tighten
+  const titleLetterSpacing = interpolate(frame, [5, 30], [0.15, 0.04], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  // Accent line draw-in
+  const titleAccentLineWidth = interpolate(frame, [15, 40], [0, 60], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
 
   // ═══════════════════════════════════════════
   // ── OUTPUT HUB ──
@@ -148,9 +190,10 @@ export const Scene6Deliverables: React.FC = () => {
   // ═══════════════════════════════════════════
   // ── BREATHING GLOWS ──
   // ═══════════════════════════════════════════
-  const card1Glow = 0.15 + 0.1 * Math.sin(frame * 0.05);
-  const card2Glow = 0.18 + 0.12 * Math.sin(frame * 0.05 + 1.2);
-  const card3Glow = 0.15 + 0.1 * Math.sin(frame * 0.05 + 2.4);
+  // Glow hierarchy (P8): flankers at Level 0, hero at Level 2
+  const card1Glow = 0.03; // Level 0 — rest, minimal glow
+  const card2Glow = 0.25 + 0.1 * Math.sin(frame * 0.05 + 1.2); // Level 2 — hero bloom
+  const card3Glow = 0.03; // Level 0 — rest, minimal glow
 
   // ═══════════════════════════════════════════
   // ── APPROVED STAMP ──
@@ -200,6 +243,15 @@ export const Scene6Deliverables: React.FC = () => {
     easing: Easing.out(Easing.cubic),
   });
 
+  // ═══════════════════════════════════════════
+  // ── CAMERA PUSH-IN (P5: subtle 1.5% zoom over scene) ──
+  // ═══════════════════════════════════════════
+  const cameraScale = interpolate(frame, [0, 180], [1, 1.015], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.cubic),
+  });
+
   // Process flow node content stagger (Card 1)
   const nodeDelay = (i: number) => EMIT_1_START + EMIT_DURATION + 2 + i * 6;
 
@@ -217,6 +269,8 @@ export const Scene6Deliverables: React.FC = () => {
   return (
     <AbsoluteFill style={{ fontFamily: FONT.family }}>
       <svg width={1920} height={1080} viewBox="0 0 1920 1080">
+        {/* ── CAMERA WRAP — subtle push-in (P5) ── */}
+        <g transform={`translate(${LAYOUT.centerX},${LAYOUT.centerY}) scale(${cameraScale}) translate(${-LAYOUT.centerX},${-LAYOUT.centerY})`}>
         {/* ── SVG FILTER DEFINITIONS (Scene 5 pattern) ── */}
         <defs>
           <filter id="s6g" x="-50%" y="-50%" width="200%" height="200%">
@@ -240,34 +294,74 @@ export const Scene6Deliverables: React.FC = () => {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
+          {/* Radial gradient for hero background glow */}
+          <radialGradient id="s6-hero-glow" cx="50%" cy="40%" r="45%">
+            <stop offset="0%" stopColor={COLORS.green} stopOpacity="0.06" />
+            <stop offset="100%" stopColor={COLORS.green} stopOpacity="0" />
+          </radialGradient>
+          {/* Vignette gradient — very subtle corner darkening only */}
+          <radialGradient id="s6-vignette" cx="50%" cy="50%" r="75%">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity="0" />
+            <stop offset="90%" stopColor={COLORS.bg} stopOpacity="0" />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity="0.35" />
+          </radialGradient>
         </defs>
+
+        {/* ═══════════════════════════════════════════ */}
+        {/* ── BACKGROUND DEPTH LAYER (Z-0) ── */}
+        {/* ═══════════════════════════════════════════ */}
+        {/* Large ambient glow field behind hero card — atmospheric depth */}
+        <rect
+          x={0} y={0} width={1920} height={1080}
+          fill="url(#s6-hero-glow)"
+          opacity={interpolate(frame, [20, 60], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          })}
+        />
+        {/* Soft green nebula behind hero position */}
+        <ellipse
+          cx={LAYOUT.centerX}
+          cy={340}
+          rx={450}
+          ry={300}
+          fill={COLORS.green}
+          opacity={0.025 + 0.01 * Math.sin(frame * 0.03)}
+          filter="url(#s6b)"
+        />
 
         {/* ═══════════════════════════════════════════ */}
         {/* ── TITLE ── */}
         {/* ═══════════════════════════════════════════ */}
-        <g opacity={titleOpacity} transform={`translate(0,${titleSlide})`}>
-          <text
-            x={LAYOUT.centerX}
-            y={70}
-            textAnchor="middle"
-            fill={COLORS.white}
-            fontSize={38}
-            fontWeight={700}
-            letterSpacing="0.02em"
-          >
-            What Comes Out
-          </text>
-          <line
-            x1={LAYOUT.centerX - 80}
-            y1={88}
-            x2={LAYOUT.centerX + 80}
-            y2={88}
-            stroke={COLORS.green}
-            strokeWidth={3}
-            opacity={0.5}
-            strokeLinecap="round"
-          />
-        </g>
+        {/* ── TITLE — top-anchored, persists through scene ── */}
+        {(() => {
+          const titleScale = spring({
+            fps,
+            frame: frame - 5,
+            config: SPRING_CONFIG.slow,
+            durationInFrames: 30,
+          });
+          const titleVis = titleOpacity * titleFadeEnd;
+          return (
+            <g
+              opacity={titleVis}
+              transform={`translate(${LAYOUT.centerX},${120}) scale(${titleScale}) translate(${-LAYOUT.centerX},${-120})`}
+            >
+              <text
+                x={LAYOUT.centerX}
+                y={120}
+                textAnchor="middle"
+                fill={COLORS.white}
+                fontSize={80}
+                fontWeight={700}
+                letterSpacing={`${titleLetterSpacing}em`}
+              >
+                What Comes Out
+              </text>
+              {/* Accent line removed for consistency */}
+            </g>
+          );
+        })()}
 
         {/* ═══════════════════════════════════════════ */}
         {/* ── OUTPUT HUB (mirrors Scene 4 Rita Hub) ── */}
@@ -379,9 +473,9 @@ export const Scene6Deliverables: React.FC = () => {
             {/* ── Abstract process flow: 3 glowing nodes + curved lines ── */}
             {(() => {
               const nodes = [
-                { label: "Intake", nx: 70, ny: 105 },
-                { label: "Process", nx: CARD1_W / 2 - 15, ny: 105 },
-                { label: "Output", nx: CARD1_W - 100, ny: 105 },
+                { nx: 70, ny: 105 },
+                { nx: CARD1_W / 2 - 15, ny: 105 },
+                { nx: CARD1_W - 100, ny: 105 },
               ];
               const nodeR = 20;
 
@@ -457,17 +551,7 @@ export const Scene6Deliverables: React.FC = () => {
                           fill={COLORS.green}
                           opacity={innerPulse}
                         />
-                        {/* Label */}
-                        <text
-                          x={n.nx}
-                          y={n.ny + nodeR + 22}
-                          textAnchor="middle"
-                          fill={COLORS.textSecondary}
-                          fontSize={13}
-                          fontWeight={500}
-                        >
-                          {n.label}
-                        </text>
+                        {/* Label removed — visual metaphor is self-explanatory (P0: Show Don't Tell) */}
                       </g>
                     );
                   })}
@@ -610,80 +694,35 @@ export const Scene6Deliverables: React.FC = () => {
             variant="deliverable"
             glowIntensity={card3Glow}
           >
-            {/* ── Epic header ── */}
-            <text
-              x={30}
-              y={28}
-              fill={COLORS.green}
-              fontSize={15}
-              fontWeight={600}
-            >
-              Epic: User Onboarding
-            </text>
-            <line
-              x1={30}
-              y1={38}
-              x2={230}
-              y2={38}
-              stroke={COLORS.green}
-              strokeWidth={1}
-              opacity={0.3}
-            />
-
-            {/* ── Status rows with dots ── */}
-            {[
-              { text: "Login flow", filled: true, done: false },
-              { text: "KYC check", filled: false, done: false },
-              { text: "Account setup", filled: true, done: true },
-              { text: "Onboarding", filled: false, done: false },
-            ].map((item, i) => {
+            {/* ── Abstract backlog rows — visual only, no readable text (P0) ── */}
+            {[0, 1, 2, 3].map((i) => {
               const itemOp = fadeIn(frame, listDelay(i), 8);
-              const iy = 62 + i * 36;
+              const iy = 40 + i * 42;
+              const filled = i === 0 || i === 2;
+              const barWidth = [220, 170, 260, 140][i];
 
               return (
                 <g key={i} opacity={itemOp}>
                   {/* Status dot */}
-                  {item.filled ? (
-                    <circle
-                      cx={42}
-                      cy={iy}
-                      r={5}
-                      fill={COLORS.green}
-                      opacity={item.done ? 0.9 : 0.6}
-                    />
-                  ) : (
-                    <circle
-                      cx={42}
-                      cy={iy}
-                      r={5}
-                      fill="none"
-                      stroke={COLORS.green}
-                      strokeWidth={1.5}
-                      opacity={0.4}
-                    />
-                  )}
-                  {/* Item text */}
-                  <text
+                  <circle
+                    cx={42}
+                    cy={iy}
+                    r={5}
+                    fill={filled ? COLORS.green : "none"}
+                    stroke={COLORS.green}
+                    strokeWidth={filled ? 0 : 1.5}
+                    opacity={filled ? 0.7 : 0.35}
+                  />
+                  {/* Abstract content bar */}
+                  <rect
                     x={58}
-                    y={iy + 5}
-                    fill={item.done ? COLORS.white : COLORS.textSecondary}
-                    fontSize={14}
-                    fontWeight={item.done ? 500 : 400}
-                  >
-                    {item.text}
-                  </text>
-                  {/* Done checkmark */}
-                  {item.done && (
-                    <path
-                      d={`M ${58 + item.text.length * 7.5 + 10} ${iy - 3} L ${58 + item.text.length * 7.5 + 14} ${iy + 1} L ${58 + item.text.length * 7.5 + 22} ${iy - 7}`}
-                      fill="none"
-                      stroke={COLORS.green}
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity={0.7}
-                    />
-                  )}
+                    y={iy - 3}
+                    width={barWidth}
+                    height={6}
+                    rx={3}
+                    fill={COLORS.green}
+                    opacity={filled ? 0.2 : 0.1}
+                  />
                 </g>
               );
             })}
@@ -710,17 +749,7 @@ export const Scene6Deliverables: React.FC = () => {
                 fill={COLORS.green}
                 opacity={0.5}
               />
-              {/* Label */}
-              <text
-                x={310}
-                y={CARD3_H - 104}
-                textAnchor="end"
-                fill={COLORS.textDim}
-                fontSize={11}
-                fontWeight={500}
-              >
-                {`${Math.round(progressFill / 0.75 * 75)}% traced`}
-              </text>
+              {/* Label removed — progress bar is self-explanatory (P0) */}
             </g>
           </Card>
         </g>
@@ -823,18 +852,18 @@ export const Scene6Deliverables: React.FC = () => {
           </g>
         )}
 
-        {/* ── TRACEABILITY TEXT ── */}
+        {/* ── TRACEABILITY LABEL — short, cinematic (P0, P10) ── */}
         <text
           x={LAYOUT.centerX}
-          y={TRACE_Y + 45 + traceTextSlide}
+          y={TRACE_Y + 30 + traceTextSlide}
           textAnchor="middle"
           fill={COLORS.green}
-          fontSize={17}
+          fontSize={20}
           fontWeight={600}
-          opacity={traceTextOpacity * 0.85}
-          letterSpacing="0.03em"
+          opacity={traceTextOpacity * 0.7}
+          letterSpacing="0.12em"
         >
-          Every requirement traces from governance sign-off to backlog ticket
+          FULL TRACEABILITY
         </text>
 
         {/* ═══════════════════════════════════════════ */}
@@ -947,6 +976,25 @@ export const Scene6Deliverables: React.FC = () => {
             Ready for execution
           </text>
         </g>
+        {/* ═══════════════════════════════════════════ */}
+        {/* ── FOREGROUND DEPTH LAYER (Z-2) — vignette + edge accents ── */}
+        {/* ═══════════════════════════════════════════ */}
+        <rect
+          x={0} y={0} width={1920} height={1080}
+          fill="url(#s6-vignette)"
+          opacity={0.5}
+        />
+        {/* Soft edge glow accents — subtle foreground blur shapes */}
+        <ellipse
+          cx={-40} cy={540} rx={120} ry={400}
+          fill={COLORS.green} opacity={0.015} filter="url(#s6b)"
+        />
+        <ellipse
+          cx={1960} cy={540} rx={120} ry={400}
+          fill={COLORS.green} opacity={0.015} filter="url(#s6b)"
+        />
+
+        </g>{/* close camera wrap */}
       </svg>
     </AbsoluteFill>
   );

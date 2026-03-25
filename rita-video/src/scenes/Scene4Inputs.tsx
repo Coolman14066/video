@@ -9,7 +9,7 @@ import {
 } from "remotion";
 import { COLORS, FONT, LAYOUT, SPRING_CONFIG, TYPE } from "../styles";
 import { Card } from "../components/Card";
-import { RobotCharacter } from "../components/RobotCharacter";
+import { CharacterPortrait, CHARACTER_CROPS } from "../components/CharacterPortrait";
 import { FlowArrow } from "../components/FlowArrow";
 import { GlowCircle } from "../components/GlowCircle";
 import { fadeIn } from "../utils/AnimationUtils";
@@ -24,38 +24,88 @@ import { fadeIn } from "../utils/AnimationUtils";
  * readable, and get absorbed into Rita with smooth animations.
  */
 
-// ── LAYOUT CONSTANTS ──
-const WORKSHOP_CENTER_X = 250;
-const WORKSHOP_CENTER_Y = 460;
+// ── LAYOUT — symmetric margins, vertically centered ──
+// Horizontal: 150px margin on each side (workshop left = Rita right from edge)
+const H_MARGIN = 150;
+const CONTENT_TOP = 200;   // below title
+const CONTENT_BOT = 1000;  // above bottom edge
+const CONTENT_CY = (CONTENT_TOP + CONTENT_BOT) / 2; // 600
 
-const CARDS_X = 700;
-const CARD_W = 320;
-const CARD_H = 150;
-const CARD_GAP = 55;
-// 3 cards (150px each) + 2 gaps (55px each) = 560px total
-// Centered at y=540 → top = 540 - 280 = 260
-const CARD_1_Y = 260;
-const CARD_2_Y = CARD_1_Y + CARD_H + CARD_GAP; // 465
-const CARD_3_Y = CARD_2_Y + CARD_H + CARD_GAP; // 670
+// Workshop (left zone)
+const WORKSHOP_X = H_MARGIN;       // left edge at 150
+const WORKSHOP_W = 220;
+const WORKSHOP_H = 180;
+const WORKSHOP_CENTER_X = WORKSHOP_X + WORKSHOP_W / 2;  // 260
+const WORKSHOP_CENTER_Y = CONTENT_CY;                   // 600
 
-const RITA_X = 1380;
-const RITA_Y = 540;
+// Rita (right zone) — portrait radius 110
+const RITA_R_SIZE = 110;
+const RITA_X = 1920 - H_MARGIN - RITA_R_SIZE;  // 1660
+const RITA_Y = CONTENT_CY;                      // 600
 
-// Card content bullets
-const DOMAIN_ITEMS = ["Industry terminology", "Regulatory context", "Product catalogue"];
-const PROCESS_ITEMS = ["Current-state mapping", "Pain points & gaps", "Target-state vision"];
+// Input cards (centered between workshop right edge and Rita left edge)
+// Workshop right = 150+220 = 370, Rita left = 1660-110 = 1550
+// Center of gap = (370+1550)/2 = 960
+const CARD_W = 380;
+const CARD_H = 140;
+const CARD_GAP = 25;
+const CARDS_CENTER_X = (WORKSHOP_X + WORKSHOP_W + RITA_X - RITA_R_SIZE) / 2; // 960
+const CARDS_X = CARDS_CENTER_X - CARD_W / 2;  // 770
+const TOTAL_CARDS_H = 3 * CARD_H + 2 * CARD_GAP; // 470
+const CARD_1_Y = CONTENT_CY - TOTAL_CARDS_H / 2;  // 365
+const CARD_2_Y = CARD_1_Y + CARD_H + CARD_GAP;    // 530
+const CARD_3_Y = CARD_2_Y + CARD_H + CARD_GAP;    // 695
+
+// Card content replaced with visual icons (P0: remove bullet-point text)
 
 export const Scene4Inputs: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // ── TITLE ──
-  const titleOpacity = fadeIn(frame, 0, 15);
+  // ── TITLE (top-anchored, persists through scene, fades out at end) ──
+  const titleEnter = spring({
+    fps,
+    frame: frame - 5,
+    config: SPRING_CONFIG.gentle,
+    durationInFrames: 25,
+  });
+  const titleFade = interpolate(frame, [155, 180], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.in(Easing.cubic),
+  });
+  const titleOpacity = titleEnter * titleFade;
+  // Subtle slide-up on entrance
+  const titleY = interpolate(titleEnter, [0, 1], [20, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  // Cinematic letter-spacing tighten
+  const titleLetterSpacing = interpolate(frame, [5, 30], [0.15, -0.02], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  // Accent line draw-in
+  const titleAccentLineWidth = interpolate(frame, [20, 45], [0, 80], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+
+  // ── CAMERA PUSH-IN (P1: 1.5% slow zoom for cinematic feel) ──
+  const cameraScale = interpolate(frame, [0, 180], [1, 1.015], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // ── CONTENT TIMING (P3: title gets solo 1.5s beat, then content enters) ──
+  const CONTENT_START = 60; // Content enters after title fades
 
   // ── WORKSHOP ENTRANCE ──
   const workshopScale = spring({
     fps,
-    frame: frame - 5,
+    frame: frame - CONTENT_START,
     config: SPRING_CONFIG.gentle,
     durationInFrames: 30,
   });
@@ -66,22 +116,22 @@ export const Scene4Inputs: React.FC = () => {
   // ── RITA ENTRANCE ──
   const ritaScale = spring({
     fps,
-    frame: frame - 10,
+    frame: frame - (CONTENT_START + 5),
     config: SPRING_CONFIG.bounce,
     durationInFrames: 30,
   });
 
   // ── DOMAIN CARD (slides from left) ──
-  const domainEnterX = interpolate(frame, [20, 50], [-300, 0], {
+  const domainEnterX = interpolate(frame, [CONTENT_START + 15, CONTENT_START + 40], [-300, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const domainEnterOp = interpolate(frame, [20, 35], [0, 1], {
+  const domainEnterOp = interpolate(frame, [CONTENT_START + 15, CONTENT_START + 28], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const domainAbsorb = interpolate(frame, [100, 130], [0, 1], {
+  const domainAbsorb = interpolate(frame, [138, 162], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.in(Easing.cubic),
@@ -96,16 +146,16 @@ export const Scene4Inputs: React.FC = () => {
   const domainOp = domainEnterOp * (1 - domainAbsorb);
 
   // ── PROCESS CARD (slides from left, staggered) ──
-  const processEnterX = interpolate(frame, [35, 65], [-300, 0], {
+  const processEnterX = interpolate(frame, [CONTENT_START + 25, CONTENT_START + 50], [-300, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const processEnterOp = interpolate(frame, [35, 50], [0, 1], {
+  const processEnterOp = interpolate(frame, [CONTENT_START + 25, CONTENT_START + 38], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const processAbsorb = interpolate(frame, [110, 140], [0, 1], {
+  const processAbsorb = interpolate(frame, [146, 168], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.in(Easing.cubic),
@@ -119,17 +169,17 @@ export const Scene4Inputs: React.FC = () => {
   });
   const processOp = processEnterOp * (1 - processAbsorb);
 
-  // ── PROCESS MAP (drops from top) ──
-  const mapEnterY = interpolate(frame, [50, 80], [-200, 0], {
+  // ── PROCESS MAP (slides from left, staggered) ──
+  const mapEnterX = interpolate(frame, [CONTENT_START + 35, CONTENT_START + 60], [-300, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const mapEnterOp = interpolate(frame, [50, 65], [0, 1], {
+  const mapEnterOp = interpolate(frame, [CONTENT_START + 35, CONTENT_START + 48], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const mapAbsorb = interpolate(frame, [120, 150], [0, 1], {
+  const mapAbsorb = interpolate(frame, [154, 175], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.in(Easing.cubic),
@@ -145,29 +195,29 @@ export const Scene4Inputs: React.FC = () => {
 
   // ── FLOW ARROWS ──
   // Workshop → Card area
-  const workshopArrowProgress = interpolate(frame, [30, 70], [0, 1], {
+  const workshopArrowProgress = interpolate(frame, [CONTENT_START + 20, CONTENT_START + 50], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const workshopArrowPulse = interpolate(frame, [40, 85], [0, 1], {
+  const workshopArrowPulse = interpolate(frame, [CONTENT_START + 28, CONTENT_START + 60], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   // Card → Rita arrows (staggered draw-in, fade out during absorption)
-  const cardArrowBase = 55;
-  const domainArrowProgress = interpolate(frame, [cardArrowBase, cardArrowBase + 35], [0, 1], {
+  const cardArrowBase = CONTENT_START + 45;
+  const domainArrowProgress = interpolate(frame, [cardArrowBase, cardArrowBase + 30], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const processArrowProgress = interpolate(frame, [cardArrowBase + 5, cardArrowBase + 40], [0, 1], {
+  const processArrowProgress = interpolate(frame, [cardArrowBase + 5, cardArrowBase + 35], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
   });
-  const mapArrowProgress = interpolate(frame, [cardArrowBase + 10, cardArrowBase + 45], [0, 1], {
+  const mapArrowProgress = interpolate(frame, [cardArrowBase + 10, cardArrowBase + 40], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
@@ -175,30 +225,30 @@ export const Scene4Inputs: React.FC = () => {
 
   // Ripples on absorption
   const ripples = [
-    { start: 108 },
-    { start: 121 },
-    { start: 134 },
+    { start: 143 },
+    { start: 153 },
+    { start: 163 },
   ];
-
-  // Bottom label
-  const bottomLabelOpacity = fadeIn(frame, 140, 20);
 
   return (
     <AbsoluteFill style={{ fontFamily: FONT.family }}>
       <svg width={1920} height={1080} viewBox="0 0 1920 1080">
+        {/* Camera push-in: scale from center of frame */}
+        <g transform={`translate(${LAYOUT.centerX}, ${LAYOUT.centerY}) scale(${cameraScale}) translate(${-LAYOUT.centerX}, ${-LAYOUT.centerY})`}>
 
-        {/* ── TITLE ── */}
+        {/* ── TITLE (single line, padded from top) ── */}
         <text
           x={LAYOUT.centerX}
-          y={75}
+          y={120}
           textAnchor="middle"
           fill={COLORS.white}
-          fontSize={38}
+          fontSize={80}
           fontWeight={700}
           opacity={titleOpacity}
-          letterSpacing="0.02em"
+          letterSpacing={`${titleLetterSpacing}em`}
+          transform={`translate(0, ${titleY})`}
         >
-          Structured Inputs Feed In
+          Feed In Structured Inputs
         </text>
 
         {/* ═══════════════════════════════════════════════ */}
@@ -209,59 +259,40 @@ export const Scene4Inputs: React.FC = () => {
           opacity={workshopOpacity}
         >
           <Card
-            x={100}
-            y={300}
-            width={300}
-            height={320}
-            title="AI-led Workshops"
+            x={WORKSHOP_X}
+            y={CONTENT_CY - WORKSHOP_H / 2}
+            width={WORKSHOP_W}
+            height={WORKSHOP_H}
+            title="Workshops"
             variant="knowledge"
-            glowIntensity={0.15}
+            glowIntensity={0}
           >
-            {/* Whiteboard */}
-            <rect
-              x={30} y={15} width={200} height={90} rx={6}
-              fill={COLORS.purpleMuted} stroke={COLORS.purple}
-              strokeWidth={0.6} opacity={0.4}
-            />
-            {/* Whiteboard lines */}
-            <rect x={48} y={35} width={150} height={3} rx={1.5} fill={COLORS.purpleLight} opacity={0.3} />
-            <rect x={48} y={48} width={120} height={3} rx={1.5} fill={COLORS.purpleLight} opacity={0.25} />
-            <rect x={48} y={61} width={140} height={3} rx={1.5} fill={COLORS.purpleLight} opacity={0.25} />
-            <rect x={48} y={74} width={100} height={3} rx={1.5} fill={COLORS.purpleLight} opacity={0.2} />
-
-            {/* People silhouettes */}
-            <circle cx={100} cy={145} r={14} fill={COLORS.purple} opacity={0.35} />
-            <rect x={90} y={161} width={20} height={28} rx={6} fill={COLORS.purple} opacity={0.25} />
-            <circle cx={170} cy={145} r={14} fill={COLORS.purple} opacity={0.35} />
-            <rect x={160} y={161} width={20} height={28} rx={6} fill={COLORS.purple} opacity={0.25} />
-
-            {/* Table */}
-            <rect x={60} y={200} width={180} height={6} rx={3} fill={COLORS.purple} opacity={0.2} />
-
-            {/* Caption inside card */}
-            <text x={150} y={240} textAnchor="middle" fill={COLORS.textMuted} fontSize={12} fontWeight={500}>
-              Structured, repeatable intake
-            </text>
+            {/* Whiteboard icon — centered in card body */}
+            <g transform={`translate(${WORKSHOP_W / 2}, 47)`}>
+              <rect x={-50} y={-25} width={100} height={40} rx={4}
+                fill={COLORS.purpleMuted} stroke={COLORS.purple}
+                strokeWidth={0.6} opacity={0.3}
+              />
+              <rect x={-35} y={-15} width={60} height={2} rx={1} fill={COLORS.purpleLight} opacity={0.25} />
+              <rect x={-35} y={-7} width={45} height={2} rx={1} fill={COLORS.purpleLight} opacity={0.2} />
+              <rect x={-35} y={1} width={52} height={2} rx={1} fill={COLORS.purpleLight} opacity={0.15} />
+              {/* Two people */}
+              <circle cx={-20} cy={35} r={8} fill={COLORS.purple} opacity={0.25} />
+              <rect x={-25} y={44} width={10} height={14} rx={3} fill={COLORS.purple} opacity={0.18} />
+              <circle cx={20} cy={35} r={8} fill={COLORS.purple} opacity={0.25} />
+              <rect x={15} y={44} width={10} height={14} rx={3} fill={COLORS.purple} opacity={0.18} />
+            </g>
           </Card>
 
-          {/* Caption below card */}
-          <text
-            x={250} y={650}
-            textAnchor="middle"
-            fill={COLORS.textMuted}
-            fontSize={13}
-            fontWeight={500}
-          >
-            Minimal SME time required
-          </text>
+          {/* Caption removed (P0: show don't tell) */}
         </g>
 
         {/* ═══════════════════════════════════════════════ */}
         {/* ── FLOW: Workshop → Cards ── */}
         {/* ═══════════════════════════════════════════════ */}
         <FlowArrow
-          x1={420} y1={460}
-          x2={680} y2={540}
+          x1={WORKSHOP_X + WORKSHOP_W + 10} y1={CONTENT_CY}
+          x2={CARDS_X - 20} y2={CONTENT_CY}
           progress={workshopArrowProgress}
           curved curveOffset={-30}
           color={COLORS.purple} opacity={0.4} width={2.5}
@@ -280,19 +311,16 @@ export const Scene4Inputs: React.FC = () => {
           <Card
             x={CARDS_X} y={CARD_1_Y}
             width={CARD_W} height={CARD_H}
-            title="Domain Card"
+            title="Domain Knowledge"
             variant="knowledge"
-            glowIntensity={0.2}
+            glowIntensity={0}
           >
-            {/* Bullet list content */}
-            {DOMAIN_ITEMS.map((item, i) => (
-              <g key={i}>
-                <circle cx={24} cy={22 + i * 26} r={3} fill={COLORS.purple} opacity={0.5} />
-                <text x={36} y={26 + i * 26} fill={COLORS.white} fontSize={12} fontWeight={400} opacity={0.85}>
-                  {item}
-                </text>
-              </g>
-            ))}
+            {/* Book/knowledge icon — centered in card body */}
+            <g transform={`translate(${CARD_W / 2}, 47)`} opacity={0.55}>
+              <rect x={-18} y={-14} width={15} height={22} rx={2} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <rect x={-12} y={-14} width={15} height={22} rx={2} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <line x1={-4} y1={-14} x2={-4} y2={8} stroke={COLORS.purpleLight} strokeWidth={1} opacity={0.6} />
+            </g>
           </Card>
         </g>
 
@@ -304,24 +332,23 @@ export const Scene4Inputs: React.FC = () => {
           <Card
             x={CARDS_X} y={CARD_2_Y}
             width={CARD_W} height={CARD_H}
-            title="Process Card"
+            title="Process Intelligence"
             variant="knowledge"
-            glowIntensity={0.2}
+            glowIntensity={0}
           >
-            {PROCESS_ITEMS.map((item, i) => (
-              <g key={i}>
-                <circle cx={24} cy={22 + i * 26} r={3} fill={COLORS.purple} opacity={0.5} />
-                <text x={36} y={26 + i * 26} fill={COLORS.white} fontSize={12} fontWeight={400} opacity={0.85}>
-                  {item}
-                </text>
-              </g>
-            ))}
+            {/* Gear/flow icon — centered in card body */}
+            <g transform={`translate(${CARD_W / 2}, 47)`} opacity={0.55}>
+              <circle cx={0} cy={0} r={14} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} strokeDasharray="4 3" />
+              <circle cx={0} cy={0} r={5} fill={COLORS.purpleLight} opacity={0.3} />
+              <line x1={-20} y1={0} x2={-14} y2={0} stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <line x1={14} y1={0} x2={20} y2={0} stroke={COLORS.purpleLight} strokeWidth={1.5} />
+            </g>
           </Card>
         </g>
 
         {/* Process Map */}
         <g
-          transform={`translate(${mapCX + mapMoveX}, ${mapCY + mapEnterY + mapMoveY}) scale(${mapScale}) translate(${-mapCX}, ${-mapCY})`}
+          transform={`translate(${mapCX + mapEnterX + mapMoveX}, ${mapCY + mapMoveY}) scale(${mapScale}) translate(${-mapCX}, ${-mapCY})`}
           opacity={mapOp}
         >
           <Card
@@ -329,34 +356,17 @@ export const Scene4Inputs: React.FC = () => {
             width={CARD_W} height={CARD_H}
             title="Process Map"
             variant="knowledge"
-            glowIntensity={0.2}
+            glowIntensity={0}
           >
-            {/* Mini flowchart */}
-            {["Intake", "Process", "Output"].map((step, si) => {
-              const sx = 20 + si * 95;
-              return (
-                <g key={si}>
-                  <rect
-                    x={sx} y={18} width={72} height={34} rx={6}
-                    fill={COLORS.purple} opacity={0.12}
-                    stroke={COLORS.purple} strokeWidth={0.7}
-                  />
-                  <text
-                    x={sx + 36} y={39} textAnchor="middle"
-                    fill={COLORS.white} fontSize={11} fontWeight={400} opacity={0.8}
-                  >
-                    {step}
-                  </text>
-                  {si < 2 && (
-                    <line
-                      x1={sx + 76} y1={35}
-                      x2={sx + 91} y2={35}
-                      stroke={COLORS.purple} strokeWidth={1} opacity={0.4}
-                    />
-                  )}
-                </g>
-              );
-            })}
+            {/* Network/map icon — centered in card body */}
+            <g transform={`translate(${CARD_W / 2}, 47)`} opacity={0.55}>
+              <circle cx={-18} cy={0} r={6} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <circle cx={0} cy={-12} r={6} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <circle cx={18} cy={0} r={6} fill="none" stroke={COLORS.purpleLight} strokeWidth={1.5} />
+              <line x1={-12} y1={-3} x2={-5} y2={-8} stroke={COLORS.purpleLight} strokeWidth={1} opacity={0.6} />
+              <line x1={5} y1={-8} x2={12} y2={-3} stroke={COLORS.purpleLight} strokeWidth={1} opacity={0.6} />
+              <line x1={-12} y1={0} x2={12} y2={0} stroke={COLORS.purpleLight} strokeWidth={1} opacity={0.4} />
+            </g>
           </Card>
         </g>
 
@@ -367,7 +377,7 @@ export const Scene4Inputs: React.FC = () => {
         {/* Domain → Rita */}
         <FlowArrow
           x1={CARDS_X + CARD_W + 10} y1={CARD_1_Y + CARD_H / 2}
-          x2={RITA_X - 110} y2={RITA_Y - 40}
+          x2={RITA_X - RITA_R_SIZE - 30} y2={RITA_Y - 50}
           progress={domainArrowProgress}
           curved curveOffset={-35}
           color={COLORS.purple}
@@ -380,7 +390,7 @@ export const Scene4Inputs: React.FC = () => {
         {/* Process → Rita (straight, strongest) */}
         <FlowArrow
           x1={CARDS_X + CARD_W + 10} y1={CARD_2_Y + CARD_H / 2}
-          x2={RITA_X - 110} y2={RITA_Y}
+          x2={RITA_X - RITA_R_SIZE - 30} y2={RITA_Y}
           progress={processArrowProgress}
           color={COLORS.purple}
           opacity={0.4 * (1 - processAbsorb)}
@@ -392,7 +402,7 @@ export const Scene4Inputs: React.FC = () => {
         {/* Map → Rita */}
         <FlowArrow
           x1={CARDS_X + CARD_W + 10} y1={CARD_3_Y + CARD_H / 2}
-          x2={RITA_X - 110} y2={RITA_Y + 40}
+          x2={RITA_X - RITA_R_SIZE - 30} y2={RITA_Y + 50}
           progress={mapArrowProgress}
           curved curveOffset={35}
           color={COLORS.purple}
@@ -406,16 +416,24 @@ export const Scene4Inputs: React.FC = () => {
         {/* ── ZONE 3: RITA HUB (right) ── */}
         {/* ═══════════════════════════════════════════════ */}
         <g transform={`translate(${RITA_X}, ${RITA_Y}) scale(${ritaScale}) translate(${-RITA_X}, ${-RITA_Y})`}>
+          {/* Hero glow — Level 2 (P2, P8) */}
           <GlowCircle
-            cx={RITA_X} cy={RITA_Y} r={100}
+            cx={RITA_X} cy={RITA_Y} r={140}
             color={COLORS.purple}
-            pulseRange={[0.08, 0.2]}
-            strokeWidth={2}
+            pulseRange={[0.15, 0.3]}
+            strokeWidth={2.5}
           />
-          <RobotCharacter
+          <CharacterPortrait
             x={RITA_X} y={RITA_Y}
-            variant="rita" size={2.2}
-            breathe={frame > 30}
+            radius={RITA_R_SIZE}
+            id="s4-rita-hub"
+            accentColor={COLORS.purple}
+            ringWidth={3}
+            ringOpacity={0.9}
+            glowRadius={120}
+            glowOpacity={0.08}
+            label="RITA"
+            {...CHARACTER_CROPS.rita}
           />
         </g>
 
@@ -439,17 +457,8 @@ export const Scene4Inputs: React.FC = () => {
           );
         })}
 
-        {/* ── BOTTOM LABEL ── */}
-        <text
-          x={LAYOUT.centerX}
-          y={1020}
-          textAnchor="middle"
-          fill={COLORS.textMuted}
-          fontSize={TYPE.body.size}
-          opacity={bottomLabelOpacity * 0.65}
-        >
-          Workshop outputs feed directly into Rita&apos;s processing pipeline
-        </text>
+        {/* Bottom label removed (P0: show don't tell — the visual flow IS the message) */}
+        </g>{/* End camera push-in */}
       </svg>
     </AbsoluteFill>
   );

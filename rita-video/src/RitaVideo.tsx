@@ -1,7 +1,5 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
-import { TransitionSeries, linearTiming } from "@remotion/transitions";
-import { fade } from "@remotion/transitions/fade";
+import { AbsoluteFill, Sequence } from "remotion";
 import { ParticleBackground } from "./components/ParticleBackground";
 import { Scene1Foundation } from "./scenes/Scene1Foundation";
 import { Scene2MeetRita } from "./scenes/Scene2MeetRita";
@@ -14,68 +12,47 @@ import { SCENE_FRAMES, FONT } from "./styles";
 /**
  * Rita Video - Main Composition
  *
- * 6 scenes with smooth dissolve transitions between them.
- * Each scene handles its own title/subtitle internally.
- * Total: ~40 seconds at 30fps = 1200 frames.
+ * 6 scenes played back-to-back with no overlap.
+ * Each scene handles its own internal fade-in / fade-out.
+ * Total: 1200 frames = 40 seconds at 30fps.
  */
 
-const TRANSITION_FRAMES = 25;
+// Cumulative start frames for each scene
+const S1_START = 0;
+const S2_START = S1_START + SCENE_FRAMES.scene1;  // 150
+const S3_START = S2_START + SCENE_FRAMES.scene2;  // 360
+const S4_START = S3_START + SCENE_FRAMES.scene3;  // 540
+const S5_START = S4_START + SCENE_FRAMES.scene4;  // 720
+const S6_START = S5_START + SCENE_FRAMES.scene5;  // 1020
 
 export const RitaVideo: React.FC = () => {
   return (
     <AbsoluteFill style={{ fontFamily: FONT.family }}>
       <ParticleBackground />
 
-      <TransitionSeries>
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene1}>
-          <Scene1Foundation />
-        </TransitionSeries.Sequence>
+      <Sequence from={S1_START} durationInFrames={SCENE_FRAMES.scene1} name="Scene1-Foundation">
+        <Scene1Foundation />
+      </Sequence>
 
-        <TransitionSeries.Transition
-          timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-          presentation={fade()}
-        />
+      <Sequence from={S2_START} durationInFrames={SCENE_FRAMES.scene2} name="Scene2-MeetRita">
+        <Scene2MeetRita />
+      </Sequence>
 
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene2}>
-          <Scene2MeetRita />
-        </TransitionSeries.Sequence>
+      <Sequence from={S3_START} durationInFrames={SCENE_FRAMES.scene3} name="Scene3-Configured">
+        <Scene3Configured />
+      </Sequence>
 
-        <TransitionSeries.Transition
-          timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-          presentation={fade()}
-        />
+      <Sequence from={S4_START} durationInFrames={SCENE_FRAMES.scene4} name="Scene4-Inputs">
+        <Scene4Inputs />
+      </Sequence>
 
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene3}>
-          <Scene3Configured />
-        </TransitionSeries.Sequence>
+      <Sequence from={S5_START} durationInFrames={SCENE_FRAMES.scene5} name="Scene5-FactoryLoop">
+        <Scene5FactoryLoop />
+      </Sequence>
 
-        <TransitionSeries.Transition
-          timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-          presentation={fade()}
-        />
-
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene4}>
-          <Scene4Inputs />
-        </TransitionSeries.Sequence>
-
-        <TransitionSeries.Transition
-          timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-          presentation={fade()}
-        />
-
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene5}>
-          <Scene5FactoryLoop />
-        </TransitionSeries.Sequence>
-
-        <TransitionSeries.Transition
-          timing={linearTiming({ durationInFrames: TRANSITION_FRAMES })}
-          presentation={fade()}
-        />
-
-        <TransitionSeries.Sequence durationInFrames={SCENE_FRAMES.scene6}>
-          <Scene6Deliverables />
-        </TransitionSeries.Sequence>
-      </TransitionSeries>
+      <Sequence from={S6_START} durationInFrames={SCENE_FRAMES.scene6} name="Scene6-Deliverables">
+        <Scene6Deliverables />
+      </Sequence>
     </AbsoluteFill>
   );
 };

@@ -10,7 +10,7 @@
 > Feed this into Sora as a persistent style reference across all scenes.
 
 **Style prompt (use at the start of every scene):**
-"Dark background, near-black (`#0a0a0f`), sleek and modern. Accenture purple (`#A100FF`) as the primary accent color. Soft green (`#00C48C`) for outputs and completions. Clean, minimal UI aesthetic. Smooth motion graphics with glowing particle effects. Flat cartoon robot characters with rounded edges, consistent with a friendly enterprise AI visual language. Cinematic but not dramatic — professional, forward-moving energy."
+"Dark background, near-black (`#0a0a0f`), sleek and modern. Accenture purple (`#A100FF`) as the primary accent color. Soft green (`#00C48C`) for outputs and completions. Clean, minimal UI aesthetic. Smooth motion graphics with glowing particle effects. Stylized 3D character portraits displayed in circular frames with accent-colored ring borders — each agent has a distinct visual identity. Cinematic but not dramatic — professional, forward-moving energy."
 
 ---
 
@@ -33,13 +33,13 @@
 **Text overlay:** "An agentic suite for process reinvention"
 
 ### Sora Prompt
-"The central platform node from Scene 1 transforms into a glowing circular hub. A friendly, rounded robot character — Rita — materializes at the center with a soft purple glow. She is small, expressive, with antenna and a warm smile. One by one, five smaller robot characters appear around her in a circular arrangement, each popping in with a small burst of purple light. As each appears, a label fades in beside them in white text with a purple subtitle:
+"The central platform node from Scene 1 transforms into a glowing circular hub. Rita's character portrait materializes at the center — a large circular frame with a purple accent ring and a soft hero glow behind her. She is the dominant element, commanding 60%+ of visual attention. One by one, three agent portraits appear in a triangle formation around her, each springing in with a burst of their accent color:
 
-- **Top:** 'The Reinventor' — 'Redesigns processes for the future state' — with a small 'Proof of Concept' badge
-- **Top-right:** 'The Translator' — 'Turns designs into build-ready requirements' — with a small 'Proof of Concept' badge
-- **Bottom:** 'The Shield' — 'Surfaces risk patterns and control gaps'
+- **Top:** 'The Reinventor' — circular portrait with purple-pink accent ring — redesigns processes for the future state (Proof of Concept)
+- **Bottom-right:** 'The Translator' — circular portrait with purple accent ring — turns designs into build-ready requirements (Proof of Concept)
+- **Bottom-left:** 'The Shield' — circular portrait with green accent ring — surfaces risk patterns and control gaps
 
-All four characters glow softly in unison once the team is assembled. Camera stays static, wide enough to show all characters."
+Glowing connection lines draw from each agent toward Rita at center, with traveling pulse particles. Agent name labels fade in 400ms after each portrait settles. Camera slowly pushes in 2% over the scene. Cinematic title 'Meet Rita' appears at 80px first, fades before portraits arrive."
 
 ### Voiceover
 "Meet Rita and her team. Three specialized agents, each with a distinct job. Together, they take a process from redesign all the way through to build-ready engineering artifacts — with risk and controls embedded throughout."
@@ -52,7 +52,7 @@ All four characters glow softly in unison once the team is assembled. Camera sta
 **Text overlay:** "Configured for your environment"
 
 ### Sora Prompt
-"The six robot characters from Scene 2 remain on screen. A wave of soft blue-white light sweeps across them from left to right, like a configuration update being applied. As the wave passes over each agent, small glowing parameter tags attach to them — floating labels that read: 'Target Architecture', 'Program Scope', 'Controlled Capabilities', 'Products & Segments', 'Design Principles'. The agents subtly shift in color treatment — a thin gold outline appears around each one, signaling they are now tailored, not generic. The overall feel is: a general tool becoming a precision instrument. Camera stays centered."
+"The three agent portraits from Scene 2 are arranged horizontally — The Translator on the left, The Reinventor at center (largest, hero scale), The Shield on the right. A golden configuration wave sweeps across them from left to right. As the wave passes each portrait, a gold ring snaps around them with a flash burst (Level 3 glow event), and calibration bars appear below each — abstract progress indicators showing the agent being tuned. A golden connection arc draws across the bottom linking all three. The center hero portrait has a warm gold glow behind it (Level 2). The feel is: general tools becoming precision instruments calibrated for this specific client. Cinematic title 'Precision Configured' appears first at 80px, fades before content. Camera pushes in 1.5%."
 
 ### Voiceover
 "But Rita isn't generic. She's configured specifically for your environment — scoped to your target architecture, aligned to your program priorities, and constrained to your operating model and approved capabilities."
@@ -80,10 +80,10 @@ All four characters glow softly in unison once the team is assembled. Camera sta
 ### Sora Prompt
 "A large glowing circular loop dominates the screen — Accenture purple, with five numbered nodes around it (1 through 5), corresponding to the process factory steps. Each node lights up in sequence as the animation plays:
 
-- **Node 1** lights up purple — The Reinventor agent icon appears, a rough process map materializes. A small human 'Pod Lead' icon appears beside it, giving a review gesture (checkmark).
-- **Node 2** lights up — The Shield appears, surfacing risk flags in soft red that are reviewed by a small 'R&C Analyst' icon.
+- **Node 1** lights up purple — The Reinventor's portrait icon appears, a rough process map materializes. A small human 'Pod Lead' icon appears beside it, giving a review gesture (checkmark).
+- **Node 2** lights up — The Shield's portrait appears, surfacing risk flags in soft red that are reviewed by a small 'R&C Analyst' icon.
 - **Node 3** lights up — An offshore team icon appears, building a process map in a modeling tool.
-- **Node 4** lights up — The Translator appears, a Product Brief document materializes with acceptance criteria visible. A glowing governance stamp lands on the document.
+- **Node 4** lights up — The Translator's portrait appears, a Product Brief document materializes with acceptance criteria visible. A glowing governance stamp lands on the document.
 - **Node 5** lights up green — A work management board materializes, with epics and stories populating automatically.
 
 While Process 1 is at Node 3, a second glowing process token enters at Node 1 — showing parallel, continuous flow. Both move simultaneously. The loop never stops. Camera slowly zooms out to show the full loop in motion."
@@ -121,8 +121,8 @@ A thin glowing line connects all three cards from left to right, with small node
 | **Transitions** | Smooth dissolves or wipe-right between scenes — avoid hard cuts |
 | **Loop point** | Scene 6 can dissolve back to Scene 1 for continuous loop mode |
 | **Pauseable version** | Generate each scene as a separate clip so presenter can advance manually |
-| **Character consistency** | Seed Sora with the Rita robot character image from the source slide and reference it in every scene prompt to maintain visual consistency |
-| **Proof of Concept badges** | Ensure The Reinventor and The Translator carry visible "Proof of Concept" badge labels in Scenes 2, 3, and 5 |
+| **Character consistency** | 4 character portrait images: `rita_woman.jpeg`, `reinventor_man.jpeg`, `translator_woman.jpeg`, `shield_man.jpeg`. Displayed as circular crops with accent-colored ring borders. Rita is always the largest/hero. 3 agents (Reinventor, Translator, Shield) — Value Meter and Reality Check have been removed. |
+| **Proof of Concept badges** | Ensure The Reinventor and The Translator carry visible "Proof of Concept" designation in Scenes 2 and 5 |
 | **Music/sound** | Subtle electronic ambient track — not dramatic, purposeful and modern |
 
 > Brief prepared for Sora AI video generation. Each scene prompt is self-contained and can be generated independently or in sequence.

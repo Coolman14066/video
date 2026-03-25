@@ -1,115 +1,213 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, spring, interpolate, Easing } from "remotion";
-import { COLORS, FONT, LAYOUT, SPRING_CONFIG, TYPE, AGENT_COLORS } from "../styles";
-import { RobotCharacter, AgentId } from "../components/RobotCharacter";
-import { staggeredSpring, fadeIn, polarToXY } from "../utils/AnimationUtils";
+import { COLORS, FONT, LAYOUT, SPRING_CONFIG, AGENT_COLORS } from "../styles";
+import { CharacterPortrait, CHARACTER_CROPS } from "../components/CharacterPortrait";
+import { staggeredSpring, fadeIn, fadeOut, polarToXY } from "../utils/AnimationUtils";
 
 /**
  * Scene 2 — Meet Rita and Her Team (210 frames / 7s)
  *
- * Rita large at center. 5 agents in a wide pentagon filling the screen.
- * Each agent: big robot, bold name, one-liner description.
- * Thick glowing arrows point FROM agents INTO Rita.
- * "PoC" badges appear NEXT TO the agent name, not floating above.
+ * Emotion: Warmth, personality, orbital rhythm.
+ *
+ * Temporal choreography:
+ *   Beat 1 (0-45f):  Title appears alone, cinematic 80px.
+ *   Beat 2 (30-90f): Rita portrait springs in as dominant hero, title fades.
+ *   Beat 3 (60-210f): 3 agent portraits appear with stagger, connection lines draw.
+ *
+ * Rita is a large circular portrait at center (hero, 60%+ visual weight).
+ * 3 agents (Reinventor, Translator, Shield) orbit in a triangle formation.
+ * Glowing connection lines flow FROM agents INTO Rita.
  */
 
 interface AgentDef {
   name: string;
-  oneLiner: string;
   angle: number;
-  icon: "gear" | "document" | "shield" | "chart" | "circuit";
-  agentId: AgentId;
+  characterKey: keyof typeof CHARACTER_CROPS;
   accentColor: string;
 }
 
 const AGENTS: AgentDef[] = [
   {
     name: "THE REINVENTOR",
-    oneLiner: "Redesigns legacy processes for an agentic future state",
-    angle: -90, icon: "gear", agentId: "reinventor",
+    angle: -90,
+    characterKey: "reinventor",
     accentColor: AGENT_COLORS.reinventor,
   },
   {
     name: "THE TRANSLATOR",
-    oneLiner: "Turns process designs into build-ready requirements",
-    angle: -18, icon: "document", agentId: "translator",
+    angle: 30,
+    characterKey: "translator",
     accentColor: AGENT_COLORS.translator,
   },
   {
     name: "THE SHIELD",
-    oneLiner: "Embeds risk and controls into every redesigned process",
-    angle: 54, icon: "shield", agentId: "shield",
+    angle: 150,
+    characterKey: "shield",
     accentColor: AGENT_COLORS.shield,
-  },
-  {
-    name: "THE VALUE METER",
-    oneLiner: "Embeds measurement at the point of design",
-    angle: 126, icon: "chart", agentId: "valueMeter",
-    accentColor: AGENT_COLORS.valueMeter,
-  },
-  {
-    name: "THE REALITY CHECK",
-    oneLiner: "Pressure-tests designs against client tech capability",
-    angle: 198, icon: "circuit", agentId: "realityCheck",
-    accentColor: AGENT_COLORS.realityCheck,
   },
 ];
 
 const CX = LAYOUT.centerX;
-const CY = 550;
-const ORBIT_R = 400;
+const CY = 560;
+const ORBIT_R = 300;
+const RITA_RADIUS = 120;
+const AGENT_RADIUS = 85;
 
 export const Scene2MeetRita: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const titleOpacity = fadeIn(frame, 0, 15);
-  const ringOpacity = fadeIn(frame, 5, 20);
+  // ── TEMPORAL CHOREOGRAPHY ──
+  // Beat 1 (0-45f): Title appears alone, cinematic entrance
+  // Beat 2 (30-90f): Rita springs in as dominant hero, title fades
+  // Beat 3 (60-210f): Agents orbit in with stagger, connection lines draw
 
-  const ritaScale = spring({
+  // Title: top-anchored, persists through scene, fades out at end
+  const titleIn = fadeIn(frame, 5, 20);
+  const titleOut = fadeOut(frame, 185, 25); // fade out in last 25 frames
+  const titleOpacity = Math.min(titleIn, titleOut);
+  const titleY = interpolate(frame, [5, 25], [110, 90], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  // Cinematic letter-spacing tighten
+  const titleLetterSpacing = interpolate(frame, [5, 30], [0.15, -0.02], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  // Accent line draw-in
+  const accentLineWidth = interpolate(frame, [20, 45], [0, 80], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+
+  const ringOpacity = fadeIn(frame, 25, 20);
+
+  // Rita enters at beat 2 — delayed, with bounce for warmth
+  const ritaSpring = spring({
     fps,
-    frame: frame - 8,
+    frame: frame - 30,
     config: SPRING_CONFIG.bounce,
     durationInFrames: 30,
   });
+  const ritaScale = interpolate(ritaSpring, [0, 1], [0.3, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const ritaOpacity = interpolate(ritaSpring, [0, 0.3], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Rita label appears after portrait settles
+  const ritaLabelOpacity = fadeIn(frame, 55, 15);
+
+  // Camera push-in: slow 2% zoom over the scene duration
+  const cameraScale = interpolate(frame, [0, 210], [1.0, 1.02], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Background parallax — moves at half the camera rate for depth separation
+  const bgParallax = interpolate(frame, [0, 210], [1.0, 1.01], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const bgDriftX = Math.sin(frame * 0.015) * 8;
+  const bgDriftY = Math.cos(frame * 0.012) * 5;
+
+  // Rita breathing glow
+  const ritaGlowPulse = 0.06 + Math.sin(frame * 0.04) * 0.02;
 
   return (
     <AbsoluteFill style={{ fontFamily: FONT.family }}>
       <svg width={1920} height={1080} viewBox="0 0 1920 1080">
 
-        {/* ── TITLE ── */}
+        {/* ── Z-0: BACKGROUND LAYER — ambient glow fields, slow drift ── */}
+        <g transform={`translate(${CX}, 540) scale(${bgParallax}) translate(${-CX}, -540)`}>
+          <circle
+            cx={CX + bgDriftX} cy={CY + bgDriftY} r={350}
+            fill={COLORS.purple} opacity={0.03}
+          />
+          <circle
+            cx={300 - bgDriftX * 0.5} cy={400 + bgDriftY * 0.7} r={200}
+            fill={COLORS.purple} opacity={0.015}
+          />
+          <circle
+            cx={1600 + bgDriftX * 0.3} cy={700 - bgDriftY * 0.5} r={180}
+            fill={COLORS.purple} opacity={0.012}
+          />
+        </g>
+
+        {/* ── Z-1: MIDGROUND — Camera push-in wrapper ── */}
+        <g transform={`translate(${CX}, 540) scale(${cameraScale}) translate(${-CX}, -540)`}>
+
+        {/* ── TITLE — top-anchored, persists through scene ── */}
         <text
           x={CX}
-          y={75}
+          y={titleY}
           textAnchor="middle"
           fill={COLORS.white}
-          fontSize={38}
+          fontSize={80}
           fontWeight={700}
           opacity={titleOpacity}
-          letterSpacing="0.02em"
+          letterSpacing={`${titleLetterSpacing}em`}
         >
-          Meet Rita and Her Team
+          Meet Rita
         </text>
+        <text
+          x={CX}
+          y={titleY + 40}
+          textAnchor="middle"
+          fill={COLORS.textSecondary}
+          fontSize={22}
+          fontWeight={500}
+          opacity={titleOpacity * 0.8}
+          letterSpacing="0.12em"
+        >
+          AND HER TEAM
+        </text>
+        {/* Accent line under subtitle */}
+        {accentLineWidth > 0 && (
+          <line
+            x1={CX - accentLineWidth}
+            y1={titleY + 55}
+            x2={CX + accentLineWidth}
+            y2={titleY + 55}
+            stroke={COLORS.purple}
+            strokeWidth={1.5}
+            opacity={titleOpacity * 0.35}
+            strokeLinecap="round"
+          />
+        )}
 
-        {/* ── ORBIT RINGS ── */}
+        {/* ── ORBIT RINGS — slowly rotating dashed circles for life ── */}
         <circle
-          cx={CX} cy={CY} r={180}
-          fill="none" stroke={COLORS.purple} strokeWidth={1}
-          strokeDasharray="10 8" opacity={ringOpacity * 0.08}
+          cx={CX} cy={CY} r={RITA_RADIUS + 50}
+          fill="none" stroke={COLORS.purple} strokeWidth={0.8}
+          strokeDasharray="12 10"
+          opacity={ringOpacity * 0.1}
+          transform={`rotate(${frame * 0.15}, ${CX}, ${CY})`}
         />
         <circle
           cx={CX} cy={CY} r={ORBIT_R}
-          fill="none" stroke={COLORS.purple} strokeWidth={1}
-          strokeDasharray="10 8" opacity={ringOpacity * 0.05}
+          fill="none" stroke={COLORS.purple} strokeWidth={0.6}
+          strokeDasharray="8 14"
+          opacity={ringOpacity * 0.06}
+          transform={`rotate(${-frame * 0.1}, ${CX}, ${CY})`}
         />
 
-        {/* ── ARROWS FROM AGENTS → RITA ── */}
+        {/* ── CONNECTION LINES FROM AGENTS → RITA ── */}
         {AGENTS.map((agent, i) => {
-          const arrowStart = polarToXY(CX, CY, agent.angle, ORBIT_R - 65);
-          const arrowEnd = polarToXY(CX, CY, agent.angle, 140);
+          // Arrow starts from agent portrait edge, ends at Rita portrait edge
+          const arrowStart = polarToXY(CX, CY, agent.angle, ORBIT_R - AGENT_RADIUS - 8);
+          const arrowEnd = polarToXY(CX, CY, agent.angle, RITA_RADIUS + 20);
 
-          const arrowDelay = 45 + i * 12;
-          const arrowProgress = interpolate(frame, [arrowDelay, arrowDelay + 22], [0, 1], {
+          const arrowDelay = 80 + i * 15;
+          const arrowProgress = interpolate(frame, [arrowDelay, arrowDelay + 25], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
             easing: Easing.out(Easing.cubic),
@@ -122,108 +220,138 @@ export const Scene2MeetRita: React.FC = () => {
           const tipY = arrowStart.y + dy * arrowProgress;
 
           return (
-            <g key={`arrow-${i}`} opacity={arrowProgress > 0 ? 0.55 : 0}>
+            <g key={`line-${i}`} opacity={arrowProgress > 0 ? 0.6 : 0}>
               {/* Glow line (wide, dim) */}
               <line
                 x1={arrowStart.x} y1={arrowStart.y}
                 x2={tipX} y2={tipY}
                 stroke={agent.accentColor}
-                strokeWidth={12}
+                strokeWidth={10}
                 strokeLinecap="round"
-                opacity={0.15}
+                opacity={0.12}
               />
-              {/* Main line — thick and solid */}
+              {/* Core line */}
               <line
                 x1={arrowStart.x} y1={arrowStart.y}
                 x2={tipX} y2={tipY}
                 stroke={agent.accentColor}
-                strokeWidth={4}
+                strokeWidth={2.5}
                 strokeLinecap="round"
               />
-              {/* Arrowhead */}
+              {/* Arrowhead — appears when line is nearly complete */}
               {arrowProgress > 0.85 && (
                 <polygon
-                  points={`${tipX},${tipY} ${tipX - Math.cos(angle - 0.4) * 11},${tipY - Math.sin(angle - 0.4) * 11} ${tipX - Math.cos(angle + 0.4) * 11},${tipY - Math.sin(angle + 0.4) * 11}`}
+                  points={`${tipX},${tipY} ${tipX - Math.cos(angle - 0.4) * 10},${tipY - Math.sin(angle - 0.4) * 10} ${tipX - Math.cos(angle + 0.4) * 10},${tipY - Math.sin(angle + 0.4) * 10}`}
                   fill={agent.accentColor}
                   opacity={Math.min(1, (arrowProgress - 0.85) * 6.67)}
                 />
               )}
+              {/* Traveling pulse particle along the line */}
+              {arrowProgress > 0.5 && (() => {
+                const pulsePhase = ((frame - arrowDelay - 12) * 0.04) % 1;
+                const px = arrowStart.x + dx * pulsePhase;
+                const py = arrowStart.y + dy * pulsePhase;
+                return (
+                  <circle
+                    cx={px} cy={py} r={3}
+                    fill={agent.accentColor}
+                    opacity={0.8}
+                  />
+                );
+              })()}
             </g>
           );
         })}
 
-        {/* ── RITA (center) ── */}
+        {/* ── RITA (center) — HERO portrait with L2 glow ── */}
         <g transform={`translate(${CX}, ${CY}) scale(${ritaScale}) translate(${-CX}, ${-CY})`}>
-          <circle cx={CX} cy={CY} r={100} fill={COLORS.purple} opacity={0.05} />
-          <circle cx={CX} cy={CY} r={65} fill={COLORS.purple} opacity={0.03} />
-          <RobotCharacter
+          <CharacterPortrait
             x={CX}
             y={CY}
-            variant="rita"
-            size={2.4}
+            radius={RITA_RADIUS}
+            id="rita-hero"
+            accentColor={COLORS.purple}
+            ringWidth={4}
+            ringOpacity={0.9}
+            glowRadius={RITA_RADIUS + 60}
+            glowOpacity={ritaGlowPulse}
+            opacity={ritaOpacity}
             label="RITA"
-            breathe={frame > 30}
-            breathePhase={0}
+            labelOpacity={ritaLabelOpacity}
+            {...CHARACTER_CROPS.rita}
           />
         </g>
 
-        {/* ── FIVE AGENTS ── */}
+        {/* ── THREE AGENTS — triangle formation around Rita ── */}
         {AGENTS.map((agent, i) => {
           const pos = polarToXY(CX, CY, agent.angle, ORBIT_R);
-          const s = staggeredSpring(frame, fps, i, SPRING_CONFIG.gentle, 22, 12);
+          const s = staggeredSpring(frame, fps, i, SPRING_CONFIG.gentle, 55, 14);
 
-          const agentOpacity = interpolate(s, [0, 1], [0, 1], { extrapolateRight: "clamp" });
-          const agentScale = interpolate(s, [0, 1], [0.5, 1], { extrapolateRight: "clamp" });
+          const agentOpacity = interpolate(s, [0, 0.3], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          const agentScale = interpolate(s, [0, 1], [0.5, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
 
-          // Text on the outer side of the robot
-          const isLeft = pos.x < CX;
-          const textX = isLeft ? pos.x - 70 : pos.x + 70;
-          const textAnchor: "end" | "start" = isLeft ? "end" : "start";
+          // Label appears 12 frames (400ms) AFTER portrait entrance
+          const labelDelay = 55 + i * 14 + 12;
+          const labelOpacity = fadeIn(frame, labelDelay, 12);
+
+          const crop = CHARACTER_CROPS[agent.characterKey];
 
           return (
-            <g key={i} opacity={agentOpacity}>
-              {/* Robot */}
+            <g key={i}>
+              {/* Agent portrait — center-based scaling for spring */}
               <g transform={`translate(${pos.x}, ${pos.y}) scale(${agentScale}) translate(${-pos.x}, ${-pos.y})`}>
-                <RobotCharacter
+                <CharacterPortrait
                   x={pos.x}
                   y={pos.y}
-                  variant="agent"
-                  size={1.35}
-                  icon={agent.icon}
-                  agentId={agent.agentId}
+                  radius={AGENT_RADIUS}
+                  id={`agent-${agent.characterKey}`}
                   accentColor={agent.accentColor}
-                  breathe={frame > 50 + i * 12}
-                  breathePhase={i * 1.2}
+                  ringWidth={2.5}
+                  ringOpacity={0.75}
+                  glowRadius={AGENT_RADIUS + 20}
+                  glowOpacity={agentOpacity * 0.04}
+                  opacity={agentOpacity}
+                  label={agent.name}
+                  labelOpacity={labelOpacity}
+                  {...crop}
                 />
               </g>
-
-              {/* Agent name — BIG, BOLD, WHITE */}
-              <text
-                x={textX}
-                y={pos.y - 10}
-                textAnchor={textAnchor}
-                fill={COLORS.white}
-                fontSize={18}
-                fontWeight={700}
-                letterSpacing="0.04em"
-              >
-                {agent.name}
-              </text>
-
-              {/* One-liner description */}
-              <text
-                x={textX}
-                y={pos.y + 14}
-                textAnchor={textAnchor}
-                fill={COLORS.textSecondary}
-                fontSize={14}
-                fontWeight={400}
-              >
-                {agent.oneLiner}
-              </text>
             </g>
           );
         })}
+
+        </g>{/* end camera push-in wrapper */}
+
+        {/* ── Z-2: FOREGROUND — edge vignette ── */}
+        <rect x={0} y={0} width={300} height={1080} fill="url(#vignetteLeft)" />
+        <rect x={1620} y={0} width={300} height={1080} fill="url(#vignetteRight)" />
+        <rect x={0} y={0} width={1920} height={150} fill="url(#vignetteTop)" />
+        <rect x={0} y={930} width={1920} height={150} fill="url(#vignetteBottom)" />
+
+        <defs>
+          <linearGradient id="vignetteLeft" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity={0.7} />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id="vignetteRight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity={0} />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity={0.7} />
+          </linearGradient>
+          <linearGradient id="vignetteTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity={0.5} />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id="vignetteBottom" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={COLORS.bg} stopOpacity={0} />
+            <stop offset="100%" stopColor={COLORS.bg} stopOpacity={0.6} />
+          </linearGradient>
+        </defs>
       </svg>
     </AbsoluteFill>
   );
